@@ -2,18 +2,34 @@
 #   vllm  : Whisper served through the OpenAI-compatible API on :8100
 #   webui : this repo's web UI on :8200, talking to vllm
 services:
+  # one-time: librosa/soundfile into a volume (the official image lacks the audio decoders)
+  vllm-deps:
+    image: vllm/vllm-openai:v0.24.0
+    entrypoint: ["bash", "-c"]
+    command: >
+      "test -x /opt/pydeps/venv/bin/python && /opt/pydeps/venv/bin/python -c 'import librosa, soundfile' ||
+       (python3 -m venv --system-site-packages /opt/pydeps/venv &&
+        /opt/pydeps/venv/bin/python -m pip install -q --no-cache-dir 'librosa>=0.10' 'soundfile>=0.12')"
+    volumes: ["asr-vllm-pydeps:/opt/pydeps"]
+    restart: "no"
   vllm:
     image: vllm/vllm-openai:v0.24.0
     container_name: asr-vllm
     restart: unless-stopped
     ipc: host
     ports: ["8100:8000"]
-    volumes: ["${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface"]
+    volumes:
+      - "${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface"
+      - "asr-vllm-pydeps:/opt/pydeps"
     environment:
       - VLLM_MAX_AUDIO_CLIP_FILESIZE_MB=200
+    entrypoint: ["/opt/pydeps/venv/bin/python", "-m", "vllm.entrypoints.cli.main"]
     command: >
-      --model openai/whisper-large-v3-turbo --served-model-name openai/whisper-large-v3-turbo
+      serve openai/whisper-large-v3-turbo --served-model-name openai/whisper-large-v3-turbo
       --dtype half --gpu-memory-utilization 0.35 --max-num-seqs 8 --port 8000
+    depends_on:
+      vllm-deps:
+        condition: service_completed_successfully
     deploy:
       resources:
         reservations:
@@ -40,3 +56,4 @@ services:
         condition: service_healthy
 volumes:
   asr-data: {}
+  asr-vllm-pydeps: {}

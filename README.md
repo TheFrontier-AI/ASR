@@ -120,6 +120,9 @@ Layout: `asr_app/audio.py` (ffmpeg, silence-aware chunking) · `asr_app/backends
 - Timestamps come from chunk boundaries (vLLM returns one segment per request); with `ASR_CHUNK_S=20`
   subtitles are at most ~20 s long. The `mlx`/`whisper` backends return Whisper's own finer segments.
 - `whisper-large-v3-turbo` cannot translate to English; use `whisper-large-v3` for `/v1/audio/translations`.
+- The official vLLM image has no `librosa`/`soundfile`; `deploy/run_vllm.sh` and the compose file install
+  them once into a small volume (`asr-vllm-pydeps`) and start vLLM from that venv. Without this every
+  upload fails with `Invalid or unsupported audio file`.
 - vLLM limits a single upload to `VLLM_MAX_AUDIO_CLIP_FILESIZE_MB` (set to 200 in the deploy script);
   the UI never sends more than one chunk at a time, so this only matters with `ASR_CHUNK_S=0`.
 - Jobs live in memory; restart the UI and the list is empty (uploads stay in `ASR_DATA_DIR`).
