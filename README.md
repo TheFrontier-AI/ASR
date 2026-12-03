@@ -30,7 +30,9 @@ cp .env.example .env         # set VLLM_BASE_URL=http://<gpu-box>:8100/v1
 make serve                   # http://localhost:8200
 ```
 
-Microphone access in the browser needs `http://localhost` or HTTPS.
+Microphone access in the browser needs `http://localhost` or HTTPS. To use the mic from other devices,
+run `bash deploy/make_cert.sh` once and set `ASR_SSL_CERT`/`ASR_SSL_KEY` in `.env` (self-signed; the
+browser shows a warning the first time, accept it and the page becomes a secure context).
 
 ### Mac only, no GPU box (Apple Silicon)
 
@@ -78,6 +80,7 @@ Everything is an environment variable (a `.env` file next to the code is read au
 | `ASR_CHUNK_S` | `20` | chunk length in seconds (0 = send whole file) |
 | `ASR_MAX_UPLOAD_MB` | `500` | per-file upload limit |
 | `ASR_DATA_DIR` | `./data` | uploads |
+| `ASR_SSL_CERT` / `ASR_SSL_KEY` | empty | serve HTTPS with this certificate (see `deploy/make_cert.sh`) |
 
 ## 4. API
 

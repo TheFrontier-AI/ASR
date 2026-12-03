@@ -34,6 +34,8 @@ class Settings:
     chunk_s: float = 20.0
     data_dir: Path = field(default_factory=lambda: Path("./data"))
     max_upload_mb: int = 500
+    ssl_cert: str = ""
+    ssl_key: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -53,6 +55,8 @@ class Settings:
             chunk_s=float(e("ASR_CHUNK_S", "20")),
             data_dir=Path(e("ASR_DATA_DIR", "./data")),
             max_upload_mb=int(e("ASR_MAX_UPLOAD_MB", "500")),
+            ssl_cert=e("ASR_SSL_CERT", ""),
+            ssl_key=e("ASR_SSL_KEY", ""),
         )
 
     def model_name(self) -> str:

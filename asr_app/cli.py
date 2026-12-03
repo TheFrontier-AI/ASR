@@ -13,8 +13,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
     s = Settings.from_env()
     host = args.host or s.host
     port = args.port or s.port
-    print(f"ASR web UI  http://{host}:{port}   backend={s.backend} model={s.model_name()}")
-    uvicorn.run("asr_app.server:factory", factory=True, host=host, port=port, reload=args.reload)
+    ssl = {}
+    if s.ssl_cert and s.ssl_key:
+        ssl = {"ssl_certfile": s.ssl_cert, "ssl_keyfile": s.ssl_key}
+    print(f"ASR web UI  {'https' if ssl else 'http'}://{host}:{port}   backend={s.backend} model={s.model_name()}")
+    uvicorn.run("asr_app.server:factory", factory=True, host=host, port=port, reload=args.reload, **ssl)
     return 0
 
 
