@@ -1,0 +1,58 @@
+"""Settings, all from environment variables (see .env.example)."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def _load_dotenv(path: Path = Path(".env")) -> None:
+    """Minimal .env loader (no dependency): KEY=VALUE lines, no override of real env."""
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, _, v = line.partition("=")
+        k, v = k.strip(), v.split(" #", 1)[0].strip().strip('"').strip("'")
+        os.environ.setdefault(k, v)
+
+
+@dataclass
+class Settings:
+    backend: str = "vllm"
+    vllm_base_url: str = "http://127.0.0.1:8100/v1"
+    vllm_model: str = "openai/whisper-large-v3-turbo"
+    vllm_api_key: str = ""
+    mlx_model: str = "mlx-community/whisper-large-v3-turbo"
+    whisper_model: str = "turbo"
+    host: str = "0.0.0.0"
+    port: int = 8200
+    workers: int = 2
+    chunk_s: float = 20.0
+    data_dir: Path = field(default_factory=lambda: Path("./data"))
+    max_upload_mb: int = 500
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        _load_dotenv()
+        e = os.environ.get
+        return cls(
+            backend=e("ASR_BACKEND", "vllm").lower(),
+            vllm_base_url=e("VLLM_BASE_URL", "http://127.0.0.1:8100/v1").rstrip("/"),
+            vllm_model=e("VLLM_MODEL", "openai/whisper-large-v3-turbo"),
+            vllm_api_key=e("VLLM_API_KEY", ""),
+            mlx_model=e("MLX_MODEL", "mlx-community/whisper-large-v3-turbo"),
+            whisper_model=e("WHISPER_MODEL", "turbo"),
+            host=e("ASR_HOST", "0.0.0.0"),
+            port=int(e("ASR_PORT", "8200")),
+            workers=max(1, int(e("ASR_WORKERS", "2"))),
+            chunk_s=float(e("ASR_CHUNK_S", "20")),
+            data_dir=Path(e("ASR_DATA_DIR", "./data")),
+            max_upload_mb=int(e("ASR_MAX_UPLOAD_MB", "500")),
+        )
+
+    def model_name(self) -> str:
+        return {"vllm": self.vllm_model, "mlx": self.mlx_model,
+                "whisper": self.whisper_model}.get(self.backend, "fake")

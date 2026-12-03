@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.env
+data/
+uploads/
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.log
+.DS_Store

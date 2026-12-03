@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASR Whisper</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--border:rgba(11,11,11,.12);--accent:#2a78d6;--accent-soft:#cde2fb;--good:#0ca30c;--warn:#fab219;--crit:#d03b3b;--rec:#e34948}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--border:rgba(255,255,255,.12);--accent:#3987e5;--accent-soft:#184f95}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:14px}
+h1{font-size:22px;margin:0;font-weight:650}
+.sub{color:var(--muted);font-size:13px}
+#health{margin-left:auto;font-size:13px;display:flex;align-items:center;gap:6px}
+#health b{width:10px;height:10px;border-radius:50%;background:var(--muted);display:inline-block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+label{font-size:13px;color:var(--ink2)}
+select,button{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}
+button{cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:disabled{opacity:.5;cursor:default}
+button.rec{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
+button.ghost{background:transparent}
+button.small{font-size:12px;padding:4px 9px}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:28px 16px;text-align:center;color:var(--ink2);cursor:pointer;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop input{display:none}
+.drop strong{color:var(--ink)}
+#pending{margin-top:10px;font-size:13px;color:var(--ink2)}
+#pending li{display:flex;gap:8px;align-items:center}
+#pending ul{list-style:none;margin:6px 0;padding:0}
+.meter{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;width:200px;display:inline-block;vertical-align:middle}
+.meter i{display:block;height:100%;width:0;background:var(--good);transition:width .1s}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;min-width:52px;display:inline-block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td.name{max-width:260px;word-break:break-all}
+.prog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:var(--accent)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.st b{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--muted)}
+.st.done b{background:var(--good)}.st.running b{background:var(--accent)}.st.error b{background:var(--crit)}.st.queued b{background:var(--warn)}
+.msg{color:var(--muted);font-size:12px}
+.text{white-space:pre-wrap;font-size:14px;line-height:1.6;max-height:220px;overflow:auto;background:var(--page);border-radius:8px;padding:10px 12px;margin-top:6px}
+.dl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dl a{font-size:12px;padding:3px 9px;border:1px solid var(--border);border-radius:6px;text-decoration:none;color:var(--ink)}
+.err{color:var(--crit);font-size:13px;white-space:pre-wrap}
+.empty{color:var(--muted);text-align:center;padding:16px}
+footer{color:var(--muted);font-size:12px;margin-top:12px}
+@media (max-width:640px){th.hide,td.hide{display:none}}
+</style>
+</head>
+<body><div class="wrap">
+<header>
+ <h1>ASR · Whisper</h1>
+ <span class="sub">อัปโหลดหลายไฟล์ หรืออัดเสียงจากไมค์ แล้วถอดเป็นข้อความ</span>
+ <span id="health"><b></b><span>connecting…</span></span>
+</header>
+
+<section class="card">
+ <div class="row" style="margin-bottom:12px">
+  <label>Language / ภาษา <select id="lang"><option value="auto">Auto detect</option></select></label>
+  <span class="sub" id="modelinfo"></span>
+ </div>
+ <div class="drop" id="drop">
+  <input type="file" id="file" multiple accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.webm,.mp4,.mov,.flac,.aac,.opus,.wma,.mkv">
+  <div><strong>Drop audio / video files here</strong> or click to choose · ลากไฟล์มาวาง หรือคลิกเลือก (หลายไฟล์ได้)</div>
+  <div class="sub" style="margin-top:4px">mp3 · wav · m4a · ogg · webm · mp4 · mov · flac …</div>
+ </div>
+ <div id="pending"></div>
+ <div class="row" style="margin-top:12px">
+  <button class="primary" id="send" disabled>Transcribe selected files</button>
+  <span style="flex:1"></span>
+  <button id="rec" class="rec">● Record from microphone</button>
+  <span class="timer" id="rectime"></span>
+  <span class="meter" id="level"><i></i></span>
+  <span class="sub" id="recinfo"></span>
+ </div>
+</section>
+
+<section class="card">
+ <div class="row" style="margin-bottom:8px"><h2 style="font-size:16px;margin:0">Results</h2><span style="flex:1"></span><button class="ghost small" id="clear">Clear finished</button></div>
+ <table><thead><tr><th>File</th><th class="hide">Lang</th><th>Status</th><th>Transcript</th></tr></thead>
+ <tbody id="jobs"><tr><td colspan="4" class="empty">No jobs yet</td></tr></tbody></table>
+</section>
+<footer>Engine: OpenAI Whisper. Backends: vLLM (OpenAI-compatible server), mlx-whisper (Apple Silicon), openai-whisper. Long files are split on silence into chunks and merged with timestamps. Downloads: TXT · SRT · VTT · JSON.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const fmtB=b=>b>1e6?(b/1e6).toFixed(1)+" MB":(b/1e3).toFixed(0)+" kB";
+let pending=[];   // File objects waiting to be sent
+let langs={};
+
+async function health(){
+ try{const h=await fetch("/api/health").then(r=>r.json());
+  const ok=h.ok; $("#health b").style.background=ok?"var(--good)":"var(--crit)";
+  $("#health span").textContent=(ok?"ready · ":"backend offline · ")+h.backend+" · "+h.model;
+  $("#modelinfo").textContent=`chunks ${h.chunk_s}s · ${h.workers} parallel · max ${h.max_upload_mb} MB/file`;
+  if(!Object.keys(langs).length){langs=h.languages;const sel=$("#lang");sel.innerHTML="";for(const [k,v] of Object.entries(langs)){const o=document.createElement("option");o.value=k;o.textContent=v;sel.appendChild(o)}
+   try{sel.value=localStorage.getItem("asr_lang")||"auto"}catch(e){}}
+ }catch(e){$("#health b").style.background="var(--crit)";$("#health span").textContent="server unreachable"}
+}
+$("#lang").onchange=e=>{try{localStorage.setItem("asr_lang",e.target.value)}catch(_){}};
+
+function renderPending(){
+ const el=$("#pending");
+ if(!pending.length){el.innerHTML="";$("#send").disabled=true;return}
+ el.innerHTML=`<div>${pending.length} file(s) selected</div><ul>`+pending.map((f,i)=>`<li><span>${f.name}</span><span class="msg">${fmtB(f.size)}</span><button class="ghost small" data-rm="${i}">✕</button></li>`).join("")+"</ul>";
+ el.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{pending.splice(+b.dataset.rm,1);renderPending()});
+ $("#send").disabled=false;
+}
+function addFiles(list){for(const f of list)if(f&&f.size)pending.push(f);renderPending()}
+const drop=$("#drop");
+drop.onclick=()=>$("#file").click();
+$("#file").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+
+async function upload(files){
+ const fd=new FormData();
+ for(const f of files)fd.append("files",f,f.name);
+ fd.append("language",$("#lang").value);
+ const r=await fetch("/api/jobs",{method:"POST",body:fd});
+ if(!r.ok){alert("Upload failed: "+(await r.text()));return}
+ poll();
+}
+$("#send").onclick=async()=>{const files=pending;pending=[];renderPending();$("#send").textContent="Uploading…";await upload(files);$("#send").textContent="Transcribe selected files"};
+
+// ---- microphone ----
+let rec=null,recChunks=[],recStart=0,recTimer=null,audioCtx=null,anal=null,raf=null;
+function pickMime(){for(const m of ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"])if(MediaRecorder.isTypeSupported(m))return m;return ""}
+$("#rec").onclick=async()=>{
+ if(rec&&rec.state==="recording"){rec.stop();return}
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}
+ catch(e){$("#recinfo").textContent="microphone blocked: "+e.message+" (use https or localhost)";return}
+ const mime=pickMime();rec=new MediaRecorder(stream,mime?{mimeType:mime}:{});recChunks=[];
+ rec.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
+ rec.onstop=async()=>{
+  clearInterval(recTimer);cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());if(audioCtx){audioCtx.close();audioCtx=null}
+  $("#rec").textContent="● Record from microphone";$("#rec").className="rec";$("#level i").style.width="0";
+  const blob=new Blob(recChunks,{type:rec.mimeType||"audio/webm"});
+  const ext=(rec.mimeType||"audio/webm").includes("mp4")?"m4a":(rec.mimeType||"").includes("ogg")?"ogg":"webm";
+  const name=`recording_${new Date().toISOString().replace(/[:.]/g,"-").slice(0,19)}.${ext}`;
+  $("#recinfo").textContent=`recorded ${fmtB(blob.size)} → sending`;
+  await upload([new File([blob],name,{type:blob.type})]);
+  $("#recinfo").textContent="";$("#rectime").textContent="";
+ };
+ rec.start(250);recStart=Date.now();
+ $("#rec").textContent="■ Stop & transcribe";$("#rec").className="primary";
+ recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);$("#rectime").textContent=`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`},250);
+ audioCtx=new (window.AudioContext||window.webkitAudioContext)();const src=audioCtx.createMediaStreamSource(stream);anal=audioCtx.createAnalyser();anal.fftSize=512;src.connect(anal);
+ const buf=new Uint8Array(anal.fftSize);
+ (function tick(){anal.getByteTimeDomainData(buf);let s=0;for(const v of buf){const d=(v-128)/128;s+=d*d}const rms=Math.sqrt(s/buf.length);$("#level i").style.width=Math.min(100,rms*300)+"%";raf=requestAnimationFrame(tick)})();
+ $("#recinfo").textContent=mime||"default format";
+};
+
+// ---- job list ----
+const detail={};  // id -> full job (with transcript)
+let pollTimer=null;
+async function poll(){
+ clearTimeout(pollTimer);
+ let jobs=[];
+ try{jobs=(await fetch("/api/jobs").then(r=>r.json())).jobs}catch(e){pollTimer=setTimeout(poll,3000);return}
+ for(const j of jobs)if(j.status==="done"&&!detail[j.id])detail[j.id]=await fetch("/api/jobs/"+j.id).then(r=>r.json());
+ renderJobs(jobs);
+ const active=jobs.some(j=>j.status==="queued"||j.status==="running");
+ pollTimer=setTimeout(poll,active?1500:8000);
+}
+function esc(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+function renderJobs(jobs){
+ const tb=$("#jobs");
+ if(!jobs.length){tb.innerHTML=`<tr><td colspan="4" class="empty">No jobs yet</td></tr>`;return}
+ tb.innerHTML=jobs.map(j=>{
+  const d=detail[j.id];const res=d&&d.result;
+  let cell="";
+  if(j.status==="error")cell=`<div class="err">${esc(j.error)}</div>`;
+  else if(res)cell=`<div class="text" id="t-${j.id}">${esc(res.text)||"<i>(no speech detected)</i>"}</div><div class="dl">`+["txt","srt","vtt","json"].map(f=>`<a href="/api/jobs/${j.id}/download?format=${f}">${f.toUpperCase()}</a>`).join("")+`<a href="#" data-copy="${j.id}">Copy</a></div>`;
+  else cell=`<div class="msg">${esc(j.message)}</div><div class="prog"><i style="width:${Math.round(j.progress*100)}%"></i></div>`;
+  const meta=res?`${(res.duration||0).toFixed(0)}s audio · ${j.elapsed??"?"}s · ${res.segments.length} segments`:(j.elapsed!=null?j.elapsed+"s":"");
+  return `<tr><td class="name">${esc(j.filename)}<div class="msg">${fmtB(j.size)}${meta?" · "+meta:""}</div></td><td class="hide">${esc((res&&res.language)||j.language||"auto")}</td><td><span class="st ${j.status}"><b></b>${j.status}</span><div><button class="ghost small" data-del="${j.id}">remove</button></div></td><td>${cell}</td></tr>`;
+ }).join("");
+ tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{await fetch("/api/jobs/"+b.dataset.del,{method:"DELETE"});delete detail[b.dataset.del];poll()});
+ tb.querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText(detail[a.dataset.copy].result.text);a.textContent="Copied";setTimeout(()=>a.textContent="Copy",1500)});
+}
+$("#clear").onclick=async()=>{const jobs=(await fetch("/api/jobs").then(r=>r.json())).jobs;for(const j of jobs)if(j.status==="done"||j.status==="error"){await fetch("/api/jobs/"+j.id,{method:"DELETE"});delete detail[j.id]}poll()};
+
+health();setInterval(health,15000);poll();
+</script>
+</body></html>

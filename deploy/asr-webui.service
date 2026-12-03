@@ -1,0 +1,14 @@
+# systemd user unit for the web UI (Linux). Copy to ~/.config/systemd/user/, then:
+#   systemctl --user daemon-reload && systemctl --user enable --now asr-webui.service
+[Unit]
+Description=ASR Whisper web UI (port 8200)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/ASR
+ExecStart=%h/ASR/.venv/bin/asr serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

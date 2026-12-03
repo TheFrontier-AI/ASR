@@ -1,0 +1,42 @@
+# One command on a NVIDIA GPU machine:  docker compose up -d
+#   vllm  : Whisper served through the OpenAI-compatible API on :8100
+#   webui : this repo's web UI on :8200, talking to vllm
+services:
+  vllm:
+    image: vllm/vllm-openai:v0.24.0
+    container_name: asr-vllm
+    restart: unless-stopped
+    ipc: host
+    ports: ["8100:8000"]
+    volumes: ["${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface"]
+    environment:
+      - VLLM_MAX_AUDIO_CLIP_FILESIZE_MB=200
+    command: >
+      --model openai/whisper-large-v3-turbo --served-model-name openai/whisper-large-v3-turbo
+      --dtype half --gpu-memory-utilization 0.35 --max-num-seqs 8 --port 8000
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/v1/models || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+  webui:
+    build: .
+    container_name: asr-webui
+    restart: unless-stopped
+    ports: ["8200:8200"]
+    environment:
+      - ASR_BACKEND=vllm
+      - VLLM_BASE_URL=http://vllm:8000/v1
+      - VLLM_MODEL=openai/whisper-large-v3-turbo
+      - ASR_CHUNK_S=20
+      - ASR_WORKERS=2
+    volumes: ["asr-data:/data"]
+    depends_on:
+      vllm:
+        condition: service_healthy
+volumes:
+  asr-data: {}

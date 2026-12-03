@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- macOS launchd agent: keeps the web UI running after login.
+     cp deploy/com.thefrontier.asr-webui.plist ~/Library/LaunchAgents/
+     launchctl load ~/Library/LaunchAgents/com.thefrontier.asr-webui.plist
+     (edit the two paths below to where you cloned the repo) -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.thefrontier.asr-webui</string>
+  <key>ProgramArguments</key><array>
+    <string>/Users/YOU/ASR/.venv/bin/asr</string><string>serve</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/YOU/ASR</string>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/asr-webui.log</string>
+  <key>StandardErrorPath</key><string>/tmp/asr-webui.log</string>
+</dict></plist>
