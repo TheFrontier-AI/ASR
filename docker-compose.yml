@@ -4,7 +4,7 @@
 services:
   # one-time: librosa/soundfile into a volume (the official image lacks the audio decoders)
   vllm-deps:
-    image: vllm/vllm-openai:v0.24.0
+    image: vllm/vllm-openai:v0.27.1-cu129-ubuntu2404
     entrypoint: ["bash", "-c"]
     command: >
       "test -x /opt/pydeps/venv/bin/python && /opt/pydeps/venv/bin/python -c 'import librosa, soundfile' ||
@@ -13,7 +13,7 @@ services:
     volumes: ["asr-vllm-pydeps:/opt/pydeps"]
     restart: "no"
   vllm:
-    image: vllm/vllm-openai:v0.24.0
+    image: vllm/vllm-openai:v0.27.1-cu129-ubuntu2404
     container_name: asr-vllm
     restart: unless-stopped
     ipc: host

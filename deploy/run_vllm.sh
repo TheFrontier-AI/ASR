@@ -9,7 +9,7 @@
 set -euo pipefail
 PORT="${1:-8100}"
 MODEL="${2:-openai/whisper-large-v3-turbo}"
-IMAGE="${VLLM_IMAGE:-vllm/vllm-openai:v0.24.0}"
+IMAGE="${VLLM_IMAGE:-vllm/vllm-openai:v0.27.1-cu129-ubuntu2404}"
 GPU_UTIL="${VLLM_GPU_UTIL:-0.35}"      # fraction of GPU memory reserved; turbo needs ~4 GB
 DEPS_VOL="${VLLM_DEPS_VOLUME:-asr-vllm-pydeps}"
 PYBIN=/opt/pydeps/venv/bin/python
