@@ -52,8 +52,10 @@ def transcribe_file(src: Path, backend: Backend, language: str | None = None,
                         segments.append(Segment(ch.start_s + s.start, min(ch.start_s + s.end, ch.end_s), s.text))
                 else:
                     segments.append(Segment(ch.start_s, ch.end_s, part.text))
-                # Condition the next chunk on the tail of what was just heard (OpenAI-style prompt).
-                prompt = (part.text[-200:]) if part.text else prompt
+                # Condition the next chunk on the tail of what was just heard (OpenAI-style prompt);
+                # skipped for backends where the prompt hurts (vLLM).
+                if backend.supports_prompt:
+                    prompt = part.text[-200:]
         report(1.0, "done")
         return Transcript(text=" ".join(texts).strip(), segments=segments, language=lang,
                           duration=total, model=backend.model, file=src.name)

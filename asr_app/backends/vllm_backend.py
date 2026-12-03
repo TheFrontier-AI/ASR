@@ -11,6 +11,7 @@ from .base import Backend, BackendError
 
 class VLLMBackend(Backend):
     name = "vllm"
+    supports_prompt = False
 
     def __init__(self, base_url: str, model: str, api_key: str = "", timeout_s: float = 600.0):
         self.base_url = base_url.rstrip("/")
@@ -38,11 +39,13 @@ class VLLMBackend(Backend):
         data = {"model": self.model, "response_format": "verbose_json", "temperature": "0"}
         if language and language != "auto":
             data["language"] = language
-        if prompt:
+        if prompt and self.supports_prompt:
             data["prompt"] = prompt
         try:
             r = self._post(wav_path, data)
-            if r.status_code == 400 and "verbose_json" in r.text:
+            if r.status_code != 200:
+                # verbose_json can fail inside vLLM's segment builder (IndexError, 500) and is
+                # rejected by some servers (400); plain json always works, we just lose segments.
                 data["response_format"] = "json"
                 r = self._post(wav_path, data)
             if r.status_code != 200:

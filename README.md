@@ -13,8 +13,8 @@ Mac (web UI, :8200)  ──HTTP──▶  vLLM + Whisper on a NVIDIA GPU box (:8
 Features
 - Multiple files per upload (mp3, wav, m4a, ogg, webm, mp4, mov, flac, …), parallel jobs with progress
 - Microphone recording in the browser (MediaRecorder) → transcribed on stop
-- Long audio split **on silence** into ~20 s chunks, merged back with timestamps; previous text is
-  passed as the Whisper prompt so chunks stay consistent
+- Long audio split **on silence** into ~20 s chunks, merged back with timestamps (previous text is
+  carried as the Whisper prompt on the mlx/whisper backends; off for vLLM, where prompts degrade output)
 - Language auto-detect or fixed (Thai, English, Japanese, Chinese, …)
 - Download **TXT / SRT / VTT / JSON**, copy to clipboard
 - Same pipeline from the command line: `asr transcribe *.mp3 -l th -f srt txt -o out/`
@@ -70,6 +70,7 @@ Everything is an environment variable (a `.env` file next to the code is read au
 | `VLLM_BASE_URL` | `http://127.0.0.1:8100/v1` | OpenAI-compatible base URL |
 | `VLLM_MODEL` | `openai/whisper-large-v3-turbo` | model id served by vLLM |
 | `VLLM_API_KEY` | empty | bearer token if the server requires one |
+| `VLLM_USE_PROMPT` | `0` | pass previous chunk text as prompt to vLLM (hurts quality on Whisper/vLLM, keep 0) |
 | `MLX_MODEL` | `mlx-community/whisper-large-v3-turbo` | MLX model repo |
 | `WHISPER_MODEL` | `turbo` | openai-whisper model name |
 | `ASR_PORT` / `ASR_HOST` | `8200` / `0.0.0.0` | web UI bind |

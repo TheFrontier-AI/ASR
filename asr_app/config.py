@@ -25,6 +25,7 @@ class Settings:
     vllm_base_url: str = "http://127.0.0.1:8100/v1"
     vllm_model: str = "openai/whisper-large-v3-turbo"
     vllm_api_key: str = ""
+    vllm_use_prompt: bool = False
     mlx_model: str = "mlx-community/whisper-large-v3-turbo"
     whisper_model: str = "turbo"
     host: str = "0.0.0.0"
@@ -43,6 +44,7 @@ class Settings:
             vllm_base_url=e("VLLM_BASE_URL", "http://127.0.0.1:8100/v1").rstrip("/"),
             vllm_model=e("VLLM_MODEL", "openai/whisper-large-v3-turbo"),
             vllm_api_key=e("VLLM_API_KEY", ""),
+            vllm_use_prompt=e("VLLM_USE_PROMPT", "0") in ("1", "true", "yes"),
             mlx_model=e("MLX_MODEL", "mlx-community/whisper-large-v3-turbo"),
             whisper_model=e("WHISPER_MODEL", "turbo"),
             host=e("ASR_HOST", "0.0.0.0"),

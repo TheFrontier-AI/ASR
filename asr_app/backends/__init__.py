@@ -8,7 +8,9 @@ from .base import Backend, BackendError
 def make_backend(s: Settings) -> Backend:
     if s.backend == "vllm":
         from .vllm_backend import VLLMBackend
-        return VLLMBackend(s.vllm_base_url, s.vllm_model, s.vllm_api_key)
+        b = VLLMBackend(s.vllm_base_url, s.vllm_model, s.vllm_api_key)
+        b.supports_prompt = s.vllm_use_prompt
+        return b
     if s.backend == "mlx":
         from .mlx_backend import MLXBackend
         return MLXBackend(s.mlx_model)

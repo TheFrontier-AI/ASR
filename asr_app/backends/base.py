@@ -16,6 +16,9 @@ class Backend(ABC):
     #: True when the backend returns usable segment timestamps for long audio on its own,
     #: so the pipeline may send the whole file instead of chunking.
     native_long_audio = False
+    #: Whether to pass the previous chunk's text as the Whisper prompt. vLLM's Whisper prompt
+    #: handling degrades output badly (repeated tokens, dropped text), so it is off there.
+    supports_prompt = True
 
     @abstractmethod
     def transcribe(self, wav_path: Path, language: str | None = None,
