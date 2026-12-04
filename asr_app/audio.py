@@ -1,5 +1,5 @@
-# Copyright (c) 2026 TheFrontier-AI. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from TheFrontier-AI.
+# Copyright (c) 2026 The Frontier Company Limited. All rights reserved.
+# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from The Frontier Company Limited.
 """Audio helpers: ffmpeg conversion, duration, silence-aware chunking.
 
 Everything is converted to 16 kHz mono PCM WAV first (what Whisper expects),

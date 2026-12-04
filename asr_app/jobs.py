@@ -1,5 +1,5 @@
-# Copyright (c) 2026 TheFrontier-AI. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from TheFrontier-AI.
+# Copyright (c) 2026 The Frontier Company Limited. All rights reserved.
+# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from The Frontier Company Limited.
 """In-memory job queue: one job per file, files grouped into batches (one upload = one batch).
 
 Files are processed by `workers` threads; each file's chunks go out in parallel, and the

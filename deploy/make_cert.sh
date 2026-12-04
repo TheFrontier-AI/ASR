@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 TheFrontier-AI. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from TheFrontier-AI.
+# Copyright (c) 2026 The Frontier Company Limited. All rights reserved.
+# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from The Frontier Company Limited.
 # Self-signed certificate so the web UI can serve HTTPS (needed for the browser microphone
 # on any address other than localhost). Usage: bash deploy/make_cert.sh [out_dir] [extra-ip ...]
 set -euo pipefail
