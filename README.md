@@ -4,6 +4,8 @@ Transcribe many audio/video files at once, or speak straight into the browser, u
 **OpenAI Whisper**. The heavy lifting runs on a **vLLM** server (OpenAI-compatible
 `/v1/audio/transcriptions`); the web UI, API and CLI run anywhere, including a Mac.
 
+![ASR web UI: Thai transcripts of two uploaded files, served by vLLM with whisper-large-v3-turbo](docs/webui.png)
+
 ```
 Mac (web UI, :8200)  ──HTTP──▶  vLLM + Whisper on a NVIDIA GPU box (:8100)
          │
@@ -138,6 +140,8 @@ Layout: `asr_app/audio.py` (ffmpeg, silence-aware chunking) · `asr_app/backends
 ระบบถอดเสียงเป็นข้อความด้วย OpenAI Whisper มีหน้าเว็บสำหรับทดสอบ รับได้หลายไฟล์พร้อมกัน
 หรืออัดเสียงจากไมค์ในเบราว์เซอร์ได้เลย ตัวโมเดลรันบนเซิร์ฟเวอร์ vLLM (เครื่องที่มี GPU NVIDIA)
 ส่วนหน้าเว็บ/CLI รันบน Mac ได้ทันที
+
+![หน้าเว็บ ASR](docs/webui.png)
 
 **ใช้งานบน Mac**
 1. `brew install ffmpeg`
