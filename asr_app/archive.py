@@ -1,3 +1,5 @@
+# Copyright (c) 2026 TheFrontier-AI. All rights reserved.
+# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from TheFrontier-AI.
 """ZIP in (a folder of recordings) and ZIP out (all transcripts of a batch)."""
 from __future__ import annotations
 

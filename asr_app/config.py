@@ -1,3 +1,5 @@
+# Copyright (c) 2026 TheFrontier-AI. All rights reserved.
+# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from TheFrontier-AI.
 """Settings, all from environment variables (see .env.example)."""
 from __future__ import annotations
 

@@ -282,3 +282,18 @@ global concurrency cap and retries) · `asr_app/transcribe.py` (pipeline, parall
 - ผลวัดจริงบน DGX Spark: ความเร็วเต็มที่ประมาณ 220–240 วินาทีเสียงต่อวินาที ที่ 32–64 คำขอพร้อมกัน
   มากกว่านั้นได้ความเร็วเพิ่มน้อยมาก แต่รอนานขึ้น (ตารางในหัวข้อ 6)
 - ZIP 100 ไฟล์ (เสียงไทยรวม 60 นาที) ถอดเสร็จใน 24.5 วินาที
+
+---
+
+## License · ใบอนุญาต
+
+© 2026 **TheFrontier-AI**. All rights reserved. Licensed under the
+[PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **Free for noncommercial use**: personal use, study, research, education, charities, public and government institutions.
+- **Commercial use requires prior written permission from TheFrontier-AI**: use inside a for-profit
+  business, a paid or hosted service, or a commercial product. Contact: https://github.com/TheFrontier-AI
+
+ใช้ได้ฟรีเพื่อการส่วนตัว การศึกษา การวิจัย องค์กรไม่แสวงหากำไร และหน่วยงานรัฐ
+**ห้ามนำไปใช้เชิงพาณิชย์ หากไม่ได้รับอนุญาตเป็นลายลักษณ์อักษรจาก TheFrontier-AI**
+(รวมถึงการใช้ในบริษัทที่แสวงหากำไร การให้บริการแบบเสียเงินหรือแบบโฮสต์ และการนำไปรวมในผลิตภัณฑ์เชิงพาณิชย์)

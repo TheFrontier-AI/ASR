@@ -1,3 +1,5 @@
+# Copyright (c) 2026 TheFrontier-AI. All rights reserved.
+# Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Commercial use requires written permission from TheFrontier-AI.
 from asr_app.formats import Segment, Transcript, render, to_srt, to_vtt
 
 
