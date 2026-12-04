@@ -30,12 +30,19 @@ class Settings:
     whisper_model: str = "turbo"
     host: str = "0.0.0.0"
     port: int = 8200
-    workers: int = 2
+    workers: int = 4
+    concurrency: int = 16
+    retries: int = 3
     chunk_s: float = 20.0
     data_dir: Path = field(default_factory=lambda: Path("./data"))
     max_upload_mb: int = 500
     ssl_cert: str = ""
     ssl_key: str = ""
+    api_keys: tuple[str, ...] = ()
+    cors_origins: tuple[str, ...] = ("*",)
+    max_zip_mb: int = 4096
+    max_zip_files: int = 5000
+    keep_jobs: int = 5000
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -51,12 +58,19 @@ class Settings:
             whisper_model=e("WHISPER_MODEL", "turbo"),
             host=e("ASR_HOST", "0.0.0.0"),
             port=int(e("ASR_PORT", "8200")),
-            workers=max(1, int(e("ASR_WORKERS", "2"))),
+            workers=max(1, int(e("ASR_WORKERS", "4"))),
+            concurrency=max(1, int(e("ASR_CONCURRENCY", "16"))),
+            retries=max(0, int(e("ASR_RETRIES", "3"))),
             chunk_s=float(e("ASR_CHUNK_S", "20")),
             data_dir=Path(e("ASR_DATA_DIR", "./data")),
             max_upload_mb=int(e("ASR_MAX_UPLOAD_MB", "500")),
             ssl_cert=e("ASR_SSL_CERT", ""),
             ssl_key=e("ASR_SSL_KEY", ""),
+            api_keys=tuple(k.strip() for k in e("ASR_API_KEYS", "").split(",") if k.strip()),
+            cors_origins=tuple(o.strip() for o in e("ASR_CORS_ORIGINS", "*").split(",") if o.strip()),
+            max_zip_mb=int(e("ASR_MAX_ZIP_MB", "4096")),
+            max_zip_files=int(e("ASR_MAX_ZIP_FILES", "5000")),
+            keep_jobs=max(10, int(e("ASR_KEEP_JOBS", "5000"))),
         )
 
     def model_name(self) -> str:

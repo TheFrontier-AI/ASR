@@ -13,11 +13,14 @@ class VLLMBackend(Backend):
     name = "vllm"
     supports_prompt = False
 
-    def __init__(self, base_url: str, model: str, api_key: str = "", timeout_s: float = 600.0):
+    def __init__(self, base_url: str, model: str, api_key: str = "", timeout_s: float = 600.0,
+                 max_connections: int = 32):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        self.client = httpx.Client(timeout=httpx.Timeout(timeout_s, connect=10.0))
+        self.client = httpx.Client(timeout=httpx.Timeout(timeout_s, connect=10.0),
+                                   limits=httpx.Limits(max_connections=max_connections,
+                                                       max_keepalive_connections=max_connections))
 
     def health(self) -> dict:
         try:
@@ -49,10 +52,11 @@ class VLLMBackend(Backend):
                 data["response_format"] = "json"
                 r = self._post(wav_path, data)
             if r.status_code != 200:
-                raise BackendError(f"{r.status_code} from {self.base_url}: {r.text[:300]}")
+                raise BackendError(f"{r.status_code} from {self.base_url}: {r.text[:300]}",
+                                   retryable=r.status_code == 429 or r.status_code >= 500)
             body = r.json()
         except httpx.HTTPError as e:
-            raise BackendError(f"cannot reach {self.base_url}: {e}") from e
+            raise BackendError(f"cannot reach {self.base_url}: {e}", retryable=True) from e
         text = (body.get("text") or "").strip()
         segs = [Segment(float(s.get("start", 0)), float(s.get("end", 0)), s.get("text", ""))
                 for s in body.get("segments") or []]

@@ -67,9 +67,9 @@ footer{color:var(--muted);font-size:12px;margin-top:12px}
   <span class="sub" id="modelinfo"></span>
  </div>
  <div class="drop" id="drop">
-  <input type="file" id="file" multiple accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.webm,.mp4,.mov,.flac,.aac,.opus,.wma,.mkv">
-  <div><strong>Drop audio / video files here</strong> or click to choose · ลากไฟล์มาวาง หรือคลิกเลือก (หลายไฟล์ได้)</div>
-  <div class="sub" style="margin-top:4px">mp3 · wav · m4a · ogg · webm · mp4 · mov · flac …</div>
+  <input type="file" id="file" multiple accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.webm,.mp4,.mov,.flac,.aac,.opus,.wma,.mkv,.zip,application/zip">
+  <div><strong>Drop audio / video files or a .zip here</strong> or click to choose · ลากไฟล์หรือ ZIP มาวาง หรือคลิกเลือก (หลายไฟล์ได้)</div>
+  <div class="sub" style="margin-top:4px">mp3 · wav · m4a · ogg · webm · mp4 · mov · flac … · zip (a folder of recordings, processed as one batch)</div>
  </div>
  <div id="pending"></div>
  <div class="row" style="margin-top:12px">
@@ -83,7 +83,7 @@ footer{color:var(--muted);font-size:12px;margin-top:12px}
 </section>
 
 <section class="card">
- <div class="row" style="margin-bottom:8px"><h2 style="font-size:16px;margin:0">Results</h2><span style="flex:1"></span><button class="ghost small" id="clear">Clear finished</button></div>
+ <div class="row" style="margin-bottom:8px"><h2 style="font-size:16px;margin:0">Results</h2><span class="sub" id="qinfo" style="margin-left:12px"></span><span style="flex:1"></span><select id="zipfmt" class="small" title="formats in the ZIP"><option value="txt">TXT</option><option value="srt">SRT</option><option value="txt,srt">TXT+SRT</option><option value="txt,srt,vtt,json">all formats</option></select><button class="ghost small" id="dlall">Download all (ZIP)</button><button class="ghost small" id="clear">Clear finished</button></div>
  <table><thead><tr><th>File</th><th class="hide">Lang</th><th>Status</th><th>Transcript</th></tr></thead>
  <tbody id="jobs"><tr><td colspan="4" class="empty">No jobs yet</td></tr></tbody></table>
 </section>
@@ -94,12 +94,22 @@ const $=s=>document.querySelector(s);
 const fmtB=b=>b>1e6?(b/1e6).toFixed(1)+" MB":(b/1e3).toFixed(0)+" kB";
 let pending=[];   // File objects waiting to be sent
 let langs={};
+// API key (only when the server sets ASR_API_KEYS): asked once, kept in this browser
+let KEY="";try{KEY=localStorage.getItem("asr_key")||""}catch(e){}
+async function api(u,o={}){
+ o.headers=Object.assign({},o.headers||{},KEY?{"Authorization":"Bearer "+KEY}:{});
+ let r=await fetch(u,o);
+ if(r.status===401){KEY=prompt("API key for this server")||"";try{localStorage.setItem("asr_key",KEY)}catch(e){}
+  o.headers.Authorization="Bearer "+KEY;r=await fetch(u,o)}
+ return r;
+}
+const withKey=u=>KEY?u+(u.includes("?")?"&":"?")+"key="+encodeURIComponent(KEY):u;
 
 async function health(){
  try{const h=await fetch("/api/health").then(r=>r.json());
   const ok=h.ok; $("#health b").style.background=ok?"var(--good)":"var(--crit)";
   $("#health span").textContent=(ok?"ready · ":"backend offline · ")+h.backend+" · "+h.model;
-  $("#modelinfo").textContent=`chunks ${h.chunk_s}s · ${h.workers} parallel · max ${h.max_upload_mb} MB/file`;
+  $("#modelinfo").textContent=`chunks ${h.chunk_s}s · ${h.workers} files at once · ${h.concurrency||1} requests in flight max · ${h.max_upload_mb} MB/file · zip ${h.max_zip_mb} MB`;
   if(!Object.keys(langs).length){langs=h.languages;const sel=$("#lang");sel.innerHTML="";for(const [k,v] of Object.entries(langs)){const o=document.createElement("option");o.value=k;o.textContent=v;sel.appendChild(o)}
    try{sel.value=localStorage.getItem("asr_lang")||"auto"}catch(e){}}
  }catch(e){$("#health b").style.background="var(--crit)";$("#health span").textContent="server unreachable"}
@@ -125,7 +135,7 @@ async function upload(files){
  const fd=new FormData();
  for(const f of files)fd.append("files",f,f.name);
  fd.append("language",$("#lang").value);
- const r=await fetch("/api/jobs",{method:"POST",body:fd});
+ const r=await api("/api/jobs",{method:"POST",body:fd});
  if(!r.ok){alert("Upload failed: "+(await r.text()));return}
  poll();
 }
@@ -166,8 +176,10 @@ let pollTimer=null;
 async function poll(){
  clearTimeout(pollTimer);
  let jobs=[];
- try{jobs=(await fetch("/api/jobs").then(r=>r.json())).jobs}catch(e){pollTimer=setTimeout(poll,3000);return}
- for(const j of jobs)if(j.status==="done"&&!detail[j.id])detail[j.id]=await fetch("/api/jobs/"+j.id).then(r=>r.json());
+ try{jobs=(await api("/api/jobs").then(r=>r.json())).jobs}catch(e){pollTimer=setTimeout(poll,3000);return}
+ for(const j of jobs)if(j.status==="done"&&!detail[j.id])detail[j.id]=await api("/api/jobs/"+j.id).then(r=>r.json());
+ const c={queued:0,running:0,done:0,error:0};for(const j of jobs)c[j.status]=(c[j.status]||0)+1;
+ $("#qinfo").textContent=jobs.length?`${c.done} done · ${c.running} running · ${c.queued} queued`+(c.error?` · ${c.error} failed`:""):"";
  renderJobs(jobs);
  const active=jobs.some(j=>j.status==="queued"||j.status==="running");
  pollTimer=setTimeout(poll,active?1500:8000);
@@ -180,15 +192,16 @@ function renderJobs(jobs){
   const d=detail[j.id];const res=d&&d.result;
   let cell="";
   if(j.status==="error")cell=`<div class="err">${esc(j.error)}</div>`;
-  else if(res)cell=`<div class="text" id="t-${j.id}">${esc(res.text)||"<i>(no speech detected)</i>"}</div><div class="dl">`+["txt","srt","vtt","json"].map(f=>`<a href="/api/jobs/${j.id}/download?format=${f}">${f.toUpperCase()}</a>`).join("")+`<a href="#" data-copy="${j.id}">Copy</a></div>`;
+  else if(res)cell=`<div class="text" id="t-${j.id}">${esc(res.text)||"<i>(no speech detected)</i>"}</div><div class="dl">`+["txt","srt","vtt","json"].map(f=>`<a href="${withKey(`/api/jobs/${j.id}/download?format=${f}`)}">${f.toUpperCase()}</a>`).join("")+`<a href="#" data-copy="${j.id}">Copy</a></div>`;
   else cell=`<div class="msg">${esc(j.message)}</div><div class="prog"><i style="width:${Math.round(j.progress*100)}%"></i></div>`;
   const meta=res?`${(res.duration||0).toFixed(0)}s audio · ${j.elapsed??"?"}s · ${res.segments.length} segments`:(j.elapsed!=null?j.elapsed+"s":"");
   return `<tr><td class="name">${esc(j.filename)}<div class="msg">${fmtB(j.size)}${meta?" · "+meta:""}</div></td><td class="hide">${esc((res&&res.language)||j.language||"auto")}</td><td><span class="st ${j.status}"><b></b>${j.status}</span><div><button class="ghost small" data-del="${j.id}">remove</button></div></td><td>${cell}</td></tr>`;
  }).join("");
- tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{await fetch("/api/jobs/"+b.dataset.del,{method:"DELETE"});delete detail[b.dataset.del];poll()});
+ tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{await api("/api/jobs/"+b.dataset.del,{method:"DELETE"});delete detail[b.dataset.del];poll()});
  tb.querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText(detail[a.dataset.copy].result.text);a.textContent="Copied";setTimeout(()=>a.textContent="Copy",1500)});
 }
-$("#clear").onclick=async()=>{const jobs=(await fetch("/api/jobs").then(r=>r.json())).jobs;for(const j of jobs)if(j.status==="done"||j.status==="error"){await fetch("/api/jobs/"+j.id,{method:"DELETE"});delete detail[j.id]}poll()};
+$("#clear").onclick=async()=>{const jobs=(await api("/api/jobs").then(r=>r.json())).jobs;for(const j of jobs)if(j.status==="done"||j.status==="error"){await api("/api/jobs/"+j.id,{method:"DELETE"});delete detail[j.id]}poll()};
+$("#dlall").onclick=()=>{location.href=withKey("/api/download?formats="+$("#zipfmt").value)};
 
 health();setInterval(health,15000);poll();
 </script>

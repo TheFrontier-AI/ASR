@@ -26,7 +26,9 @@ services:
     entrypoint: ["/opt/pydeps/venv/bin/python", "-m", "vllm.entrypoints.cli.main"]
     command: >
       serve openai/whisper-large-v3-turbo --served-model-name openai/whisper-large-v3-turbo
-      --dtype half --gpu-memory-utilization 0.35 --max-num-seqs 8 --port 8000
+      --dtype half --gpu-memory-utilization 0.15 --kv-cache-memory 4026531840
+      --max-num-seqs 64 --port 8000
+    # 64 requests decoded at once; KV cache 3.75 GiB = 64 x 48 MiB x 1.25 (see README "Concurrency")
     depends_on:
       vllm-deps:
         condition: service_completed_successfully
@@ -49,7 +51,9 @@ services:
       - VLLM_BASE_URL=http://vllm:8000/v1
       - VLLM_MODEL=openai/whisper-large-v3-turbo
       - ASR_CHUNK_S=20
-      - ASR_WORKERS=2
+      - ASR_WORKERS=8
+      - ASR_CONCURRENCY=32
+      # - ASR_API_KEYS=change-me   # uncomment to require a key on /api and /v1
     volumes: ["asr-data:/data"]
     depends_on:
       vllm:

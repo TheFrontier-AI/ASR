@@ -3,7 +3,7 @@ PY ?= python3
 VENV ?= .venv
 PORT ?= 8200
 
-.PHONY: venv install install-mlx install-whisper dev test serve vllm vllm-stop lint clean
+.PHONY: venv install install-mlx install-whisper dev test serve vllm vllm-stop bench lint clean
 
 venv:
 	$(PY) -m venv $(VENV)
@@ -31,6 +31,9 @@ vllm:                    ## start the vLLM Whisper server in Docker on a NVIDIA 
 
 vllm-stop:
 	docker rm -f asr-vllm
+
+bench:                   ## load test vLLM at 1..64 concurrent requests: make bench FILE=talk.wav
+	$(VENV)/bin/asr bench --url http://127.0.0.1:8100/v1 --file $(FILE) -c 1 8 16 32 64
 
 clean:
 	rm -rf $(VENV) data .pytest_cache build dist *.egg-info

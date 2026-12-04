@@ -11,6 +11,7 @@ from .base import Backend
 class FakeBackend(Backend):
     name = "fake"
     model = "fake"
+    supports_prompt = False   # behaves like vLLM: chunks are independent and may run in parallel
 
     def transcribe(self, wav_path: Path, language=None, prompt=None) -> Transcript:
         d = duration_s(wav_path)
